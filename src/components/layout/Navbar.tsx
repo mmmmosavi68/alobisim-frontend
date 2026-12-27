@@ -78,7 +78,7 @@ export default function Navbar() {
   return (
     <header className="fixed inset-x-0 top-0 z-50 px-3 md:px-6">
       <div
-        className={`relative z-[2] mx-auto flex items-center justify-between gap-3 rounded-full px-4 transition-all duration-700 ease-[var(--ease-expo)] md:px-6 ${
+        className={`${pathname === "/" && !scrolled && !open ? "on-media" : ""} relative z-[2] mx-auto flex items-center justify-between gap-3 rounded-full px-4 transition-all duration-700 ease-[var(--ease-expo)] md:px-6 ${
           scrolled && !open
             ? "mt-2.5 max-w-6xl border border-[var(--border-strong)] bg-[var(--nav-scrolled-bg)] py-2 shadow-[0_18px_50px_-18px_rgba(0,0,0,0.45)] backdrop-blur-2xl"
             : "mt-3.5 max-w-7xl border border-transparent bg-transparent py-3 md:mt-5"

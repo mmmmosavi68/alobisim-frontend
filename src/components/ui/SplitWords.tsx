@@ -42,8 +42,8 @@ export default function SplitWords({
             {words.map((w) => {
               const idx = i++;
               return (
+                <Fragment key={idx}>
                 <span
-                  key={idx}
                   className="inline-block overflow-hidden align-bottom pb-[0.12em] -mb-[0.12em]"
                 >
                   <motion.span
@@ -60,9 +60,10 @@ export default function SplitWords({
                   >
                     {w}
                   </motion.span>
-                </span>
+                </span>{" "}
+                </Fragment>
               );
-            })}{" "}
+            })}
           </Fragment>
         );
       })}

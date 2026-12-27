@@ -1,355 +1,258 @@
-"use client";
-
-import { lazy, Suspense, useRef, type ReactNode } from "react";
-import {
-  motion,
-  useMotionValue,
-  useScroll,
-  useSpring,
-  useTransform,
-  type MotionValue,
-} from "framer-motion";
-import {
-  BatteryCharging,
-  ChevronDown,
-  Lock,
-  ShieldCheck,
-} from "lucide-react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { AnimatePresence, motion, useInView } from "framer-motion";
+import { ArrowUpRight, ChevronLeft, ChevronRight, Pause, Play } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
 import { useReady } from "@/context/ReadyContext";
 import { usePrefersReducedMotion } from "@/hooks/useMedia";
 import { EASE } from "@/lib/motion";
+import Link from "@/lib/router";
+import { HERO_SLIDES } from "@/data/heroSlides";
+import { getProduct } from "@/data/store";
 import SplitWords from "@/components/ui/SplitWords";
 import MagneticButton from "@/components/ui/MagneticButton";
-import GlassCard from "@/components/ui/GlassCard";
-import Blobs from "@/components/ui/Blobs";
-import InteractiveProduct from "@/components/product-visualization/InteractiveProduct";
 
-const HeroCanvas = lazy(() => import("./HeroCanvas"));
-
-interface FloatProps {
-  depth: number;
-  mx: MotionValue<number>;
-  my: MotionValue<number>;
-  scroll: MotionValue<number>;
-  className: string;
-  delay: number;
-  ready: boolean;
-  floatClass: string;
-  children: ReactNode;
-}
-
-function FloatLayer({
-  depth,
-  mx,
-  my,
-  scroll,
-  className,
-  delay,
-  ready,
-  floatClass,
-  children,
-}: FloatProps) {
-  const x = useTransform(mx, [-0.5, 0.5], [-depth, depth]);
-  const y = useTransform(my, [-0.5, 0.5], [-depth, depth]);
-  const sy = useTransform(scroll, [0, 1], [0, -depth * 3.5]);
-
-  return (
-    <motion.div style={{ x, y }} className={`absolute ${className}`}>
-      <motion.div style={{ y: sy }}>
-        <motion.div
-          initial={{ opacity: 0, scale: 0.85, y: 40 }}
-          animate={ready ? { opacity: 1, scale: 1, y: 0 } : {}}
-          transition={{ duration: 1, delay, ease: EASE }}
-        >
-          <div className={floatClass}>{children}</div>
-        </motion.div>
-      </motion.div>
-    </motion.div>
-  );
-}
+/** مدت نمایش هر اسلاید (میلی‌ثانیه) */
+const SLIDE_MS = 6500;
+const COUNT = HERO_SLIDES.length;
 
 export default function Hero() {
-  const { t, pick } = useLang();
+  const { t, lang, dir, fmtPrice } = useLang();
   const ready = useReady();
   const reduced = usePrefersReducedMotion();
   const ref = useRef<HTMLElement>(null);
+  const inView = useInView(ref, { amount: 0.35 });
+  const swipeStart = useRef<number | null>(null);
 
-  const mxRaw = useMotionValue(0);
-  const myRaw = useMotionValue(0);
-  const mx = useSpring(mxRaw, { stiffness: 65, damping: 18 });
-  const my = useSpring(myRaw, { stiffness: 65, damping: 18 });
+  const [index, setIndex] = useState(0);
+  const [paused, setPaused] = useState(false);
+  const [holding, setHolding] = useState(false);
 
-  const { scrollYProgress } = useScroll({
-    target: ref,
-    offset: ["start start", "end start"],
-  });
+  const rtl = dir === "rtl";
+  const slide = HERO_SLIDES[index];
+  const product = getProduct(slide.productSlug);
+  const autoplay = !reduced && !paused;
+  const running = autoplay && ready && inView && !holding;
 
-  const textY = useTransform(scrollYProgress, [0, 1], [0, reduced ? 0 : 100]);
-  const fade = useTransform(scrollYProgress, [0, 0.85], [1, 0.25]);
+  const go = useCallback((i: number) => setIndex((i + COUNT) % COUNT), []);
+  const next = useCallback(() => setIndex((i) => (i + 1) % COUNT), []);
+  const prev = useCallback(() => setIndex((i) => (i - 1 + COUNT) % COUNT), []);
 
-  const onMove = (e: React.PointerEvent) => {
-    if (reduced || e.pointerType === "touch") return;
-    mxRaw.set(e.clientX / window.innerWidth - 0.5);
-    myRaw.set(e.clientY / window.innerHeight - 0.5);
+  // پیش‌بارگذاری تصاویر تا بین اسلایدها پرش دیده نشود
+  useEffect(() => {
+    HERO_SLIDES.forEach((s) => {
+      new Image().src = s.image;
+    });
+  }, []);
+
+  const holdProps = {
+    onPointerEnter: (e: React.PointerEvent) => e.pointerType === "mouse" && setHolding(true),
+    onPointerLeave: () => setHolding(false),
+    onFocus: () => setHolding(true),
+    onBlur: () => setHolding(false),
   };
 
-  const cardIcons = [Lock, ShieldCheck, BatteryCharging];
-
-  const fadeUp = (delay: number) => ({
-    initial: { opacity: 0, y: 28 },
-    animate: ready ? { opacity: 1, y: 0 } : {},
-    transition: { duration: 0.9, delay, ease: EASE },
-  });
+  const arrowCls =
+    "glass grid size-10 place-items-center rounded-full text-[var(--fg)] transition hover:border-[var(--accent)] hover:text-[var(--accent)]";
 
   return (
     <section
       ref={ref}
-      onPointerMove={onMove}
-      className="relative flex min-h-[100svh] items-center overflow-hidden px-5 pb-20 pt-28 md:px-8 md:pt-36"
+      aria-roledescription="carousel"
+      aria-label={t.brand.full}
+      tabIndex={0}
+      onKeyDown={(e) => {
+        if (e.key === "ArrowRight") (rtl ? prev : next)();
+        if (e.key === "ArrowLeft") (rtl ? next : prev)();
+      }}
+      onPointerDown={(e) => {
+        swipeStart.current = (e.target as HTMLElement).closest("a,button") ? null : e.clientX;
+      }}
+      onPointerUp={(e) => {
+        if (swipeStart.current === null) return;
+        const dx = e.clientX - swipeStart.current;
+        swipeStart.current = null;
+        if (Math.abs(dx) < 50) return;
+        // در چیدمان راست‌به‌چپ، کشیدن به راست یعنی اسلاید بعدی
+        if (dx > 0 === rtl) next();
+        else prev();
+      }}
+      onPointerCancel={() => (swipeStart.current = null)}
+      className="on-media relative flex min-h-[100svh] touch-pan-y flex-col overflow-hidden bg-[#070b0e] text-[var(--fg)]"
     >
-      {/* Depth Layers */}
-      <Blobs variant="a" />
-      <div aria-hidden className="topo-grid absolute inset-0" />
-      {!reduced && (
-        <Suspense fallback={null}>
-          <HeroCanvas />
-        </Suspense>
-      )}
+      {/* تصاویر پس‌زمینه */}
+      <AnimatePresence initial={false}>
+        <motion.div
+          key={slide.id}
+          aria-hidden
+          className="absolute inset-0"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 1.1, ease: EASE }}
+        >
+          <motion.div
+            className="absolute inset-0"
+            initial={{ scale: reduced ? 1 : 1.1 }}
+            animate={{ scale: 1 }}
+            transition={{ duration: SLIDE_MS / 1000 + 1, ease: "easeOut" }}
+          >
+            <img
+              src={slide.image}
+              alt=""
+              draggable={false}
+              className="size-full object-cover ltr:-scale-x-100"
+              style={{ objectPosition: `${slide.focus} center` }}
+            />
+          </motion.div>
+        </motion.div>
+      </AnimatePresence>
 
-      {/* Angled RF Spectrum Ribbons */}
+      {/* لایه‌های تیره برای خوانایی متن */}
       <div
         aria-hidden
-        className="pointer-events-none absolute inset-0 overflow-hidden"
-      >
-        <div className="absolute -start-1/4 top-[18%] h-20 w-[150%] -rotate-[22deg] opacity-[0.12] rtl:rotate-[22deg]">
-          <div
-            className="absolute inset-y-0 left-0 w-[200%]"
-            style={{
-              backgroundImage:
-                "linear-gradient(90deg, #f59e0b, #fb923c, #10b981, #f59e0b)",
-              backgroundSize: "50% 100%",
-              animation: "ribbon-slide 32s linear infinite",
-              ["--dir" as string]: -1,
-            }}
-          />
-        </div>
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-[var(--bg)] to-transparent" />
-      </div>
+        className="absolute inset-0 bg-gradient-to-t from-[#070b0e] via-[#070b0e]/70 to-[#070b0e]/20 lg:bg-gradient-to-r lg:from-transparent lg:via-[#070b0e]/45 lg:to-[#070b0e]/90 lg:ltr:bg-gradient-to-l"
+      />
+      <div aria-hidden className="absolute inset-x-0 top-0 h-40 bg-gradient-to-b from-[#070b0e]/80 to-transparent" />
+      <div aria-hidden className="absolute inset-x-0 bottom-0 h-56 bg-gradient-to-t from-[#070b0e] to-transparent" />
 
-      {/* Main Content Grid */}
-      <div className="relative mx-auto grid w-full max-w-7xl items-center gap-12 lg:grid-cols-12">
-        {/* Editorial Copy & Actions */}
-        <motion.div
-          style={{ y: textY, opacity: fade }}
-          className="lg:col-span-7"
+      {/* متن اسلاید */}
+      <div className="relative mx-auto flex w-full max-w-7xl flex-1 items-end px-5 pb-8 pt-28 md:px-8 lg:items-center">
+        {/* در RTL ستون ابتدایی سمت راست است و سوژه تصویر سمت چپ دیده می‌شود */}
+        <div
+          key={`${slide.id}-${lang}`}
+          role="group"
+          aria-roledescription="slide"
+          aria-label={`${index + 1} / ${COUNT}`}
+          className="w-full max-w-2xl"
+          {...holdProps}
         >
-          <motion.div {...fadeUp(0.08)}>
-            <span className="glass mb-7 inline-flex items-center gap-3 rounded-full px-4 py-2 text-[11px] font-bold tracking-wider text-[var(--accent)] sm:text-xs">
-              <span className="relative flex size-2">
-                <span className="anim-ping absolute inline-flex size-full rounded-full bg-[var(--accent-2)]" />
-                <span className="relative inline-flex size-2 rounded-full bg-[var(--accent-2)]" />
-              </span>
-              <span className="font-mono">{t.hero.badge}</span>
+          <motion.span
+            initial={{ opacity: 0, y: 20 }}
+            animate={ready ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.7, ease: EASE }}
+            className="glass mb-5 inline-flex items-center gap-3 rounded-full px-4 py-2 text-[10px] font-bold sm:tracking-wider text-[var(--accent)] sm:text-xs"
+          >
+            <span className="relative flex size-2">
+              <span className="anim-ping absolute inline-flex size-full rounded-full bg-[var(--accent-2)]" />
+              <span className="relative inline-flex size-2 rounded-full bg-[var(--accent-2)]" />
             </span>
-          </motion.div>
+            <span className="font-mono">{slide.badge[lang]}</span>
+          </motion.span>
 
-          <h1 className="display text-[clamp(2.35rem,6.2vw,5.4rem)] font-black text-[var(--fg)]">
-            <SplitWords text={t.hero.title} start={ready} delay={0.18} />
+          <h1 className="display text-[clamp(2.1rem,min(5.4vw,8.4vh),4.6rem)] font-black">
+            <SplitWords text={slide.title[lang]} start={ready} delay={0.15} />
           </h1>
 
-          <motion.p
-            {...fadeUp(0.65)}
-            className="mt-7 max-w-xl text-sm leading-8 text-[var(--muted)] sm:text-base md:text-lg"
-          >
-            {t.hero.sub}
-          </motion.p>
-
           <motion.div
-            {...fadeUp(0.82)}
-            className="mt-9 flex flex-wrap items-center gap-4"
+            initial={{ opacity: 0, y: 24 }}
+            animate={ready ? { opacity: 1, y: 0 } : {}}
+            transition={{ duration: 0.8, delay: 0.45, ease: EASE }}
           >
-            <MagneticButton href="/shop" size="lg">
-              {t.hero.cta1}
-            </MagneticButton>
-            <MagneticButton
-              href="/contact"
-              size="lg"
-              variant="ghost"
-              arrow={false}
-            >
-              {t.hero.cta2}
-            </MagneticButton>
-          </motion.div>
+            <p className="mt-5 max-w-xl text-sm leading-8 text-[var(--muted)] sm:text-base md:text-lg">
+              {slide.text[lang]}
+            </p>
 
-          <motion.dl
-            {...fadeUp(1.0)}
-            className="mt-12 grid max-w-lg grid-cols-3 gap-6 border-t border-[var(--border)] pt-7"
-          >
-            {t.hero.mini.map((m) => (
-              <div key={m.l}>
-                <dt className="sr-only">{m.l}</dt>
-                <dd>
-                  <span className="text-gradient font-latin block text-2xl font-black sm:text-3xl">
-                    {m.v}
-                  </span>
-                  <span className="mt-1 block text-[11px] font-medium text-[var(--muted)] sm:text-xs">
-                    {m.l}
-                  </span>
-                </dd>
-              </div>
-            ))}
-          </motion.dl>
-        </motion.div>
-
-        {/* Desktop 3-Depth Hardware Stage */}
-        <div className="relative hidden h-[560px] lg:col-span-5 lg:block">
-          {/* Central Layered Hardware Turntable */}
-          <FloatLayer
-            depth={16}
-            mx={mx}
-            my={my}
-            scroll={scrollYProgress}
-            ready={ready}
-            delay={0.45}
-            floatClass=""
-            className="inset-0 grid place-items-center"
-          >
-            <div className="relative flex size-[360px] items-center justify-center">
-              <div
-                aria-hidden
-                className="absolute inset-0 -m-10 rounded-full bg-[radial-gradient(closest-side,rgba(245,158,11,0.24),transparent)]"
-              />
-              <div
-                aria-hidden
-                className="anim-spin absolute inset-0 rounded-full border border-dashed border-[var(--accent)]/35"
-              />
-              <div
-                aria-hidden
-                className="anim-spin-rev absolute inset-7 rounded-full border border-[var(--accent-2)]/30"
-              />
-
-              <div className="relative z-10 w-[330px]">
-                <InteractiveProduct
-                  productName={pick(
-                    "موتورولا DP1400 دیجیتال DMR",
-                    "Motorola DP1400 Digital DMR",
-                    "موتورولا DP1400 الرقمي DMR"
-                  )}
-                  subtitle="MOTOROLA · UHF 403–470 MHz"
-                  specBadge="DMR TIER II · IP54"
-                  image="/images/products/handheld-dmr.png"
-                  accent="amber"
-                  effects="rf-waves"
-                  autoRotate
-                  floating
-                  interactive
-                  showControls
-                  showTelemetry
-                  href="/product/motorola-dp1400-dmr"
-                  inspectLabel={pick(
-                    "مشاهده پرچمدار",
-                    "Inspect DMR",
-                    "معاينة الجهاز"
-                  )}
-                  heightClass="h-[360px]"
-                />
+            <div className="mt-7 flex flex-wrap items-center gap-3 sm:gap-4">
+              <MagneticButton href={slide.href} size="md">
+                {slide.cta[lang]}
+              </MagneticButton>
+              <div className="max-sm:hidden">
+                <MagneticButton href="/contact" size="md" variant="ghost" arrow={false}>
+                  {t.hero.cta2}
+                </MagneticButton>
               </div>
             </div>
-          </FloatLayer>
 
-          {/* 3 Parallax Telemetry Glass Cards */}
-          {t.hero.cards.map((c, i) => {
-            const Icon = cardIcons[i];
-            const pos = [
-              "start-0 top-3 w-64",
-              "end-0 top-[36%] w-68",
-              "start-[8%] bottom-2 w-64",
-            ][i];
-            return (
-              <FloatLayer
-                key={c.title}
-                depth={[30, 56, 40][i]}
-                mx={mx}
-                my={my}
-                scroll={scrollYProgress}
-                ready={ready}
-                delay={0.75 + i * 0.14}
-                className={pos}
-                floatClass={i === 1 ? "anim-float-slow" : "anim-float"}
+            {product && (
+              <Link
+                href={`/product/${product.slug}`}
+                className="glass group mt-7 flex w-full max-w-sm items-center gap-3 rounded-2xl p-2.5 backdrop-blur-md transition hover:border-[var(--accent)]"
               >
-                <GlassCard tilt={8} className="group p-4" data-cursor>
-                  <div className="flex items-center gap-3">
-                    <span className="grid size-10 shrink-0 place-items-center rounded-xl bg-gradient-to-br from-[var(--accent)] to-[var(--accent-2)] text-[var(--accent-fg)] transition-transform duration-500 group-hover:-rotate-6 group-hover:scale-110">
-                      <Icon className="size-4.5" />
-                    </span>
-                    <div>
-                      <div className="text-sm font-extrabold text-[var(--fg)] leading-tight">
-                        {c.title}
-                      </div>
-                      <div className="mt-0.5 text-[11px] text-[var(--muted)]">
-                        {c.text}
-                      </div>
-                    </div>
-                  </div>
-                  <div className="mt-3.5 flex items-center justify-between">
-                    <span className="font-mono rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-2.5 py-0.5 text-[10px] font-bold text-[var(--accent)]">
-                      {c.tag}
-                    </span>
-                    <span className="flex items-end gap-1 h-4">
-                      {[0, 1, 2, 3].map((b) => (
-                        <i
-                          key={b}
-                          className="anim-rise block h-4 w-1 rounded-full bg-[var(--accent-2)]"
-                          style={{ animationDelay: `${b * 0.22 + i * 0.3}s` }}
-                        />
-                      ))}
-                    </span>
-                  </div>
-                </GlassCard>
-              </FloatLayer>
-            );
-          })}
-        </div>
-
-        {/* Interactive Mobile 3D Hero Stage */}
-        <motion.div {...fadeUp(0.95)} className="lg:hidden">
-          <InteractiveProduct
-            productName={pick(
-              "موتورولا DP1400 دیجیتال DMR",
-              "Motorola DP1400 Digital DMR",
-              "موتورولا DP1400 الرقمي DMR"
+                <img
+                  src={product.imagePrimary}
+                  alt=""
+                  className="size-16 shrink-0 rounded-xl object-cover"
+                />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-xs font-extrabold sm:text-sm">
+                    {lang === "en" ? product.nameEn : lang === "ar" ? product.nameAr : product.nameFa}
+                  </span>
+                  <span className="mt-1 block text-xs font-bold text-[var(--accent)]">
+                    {fmtPrice(product.price)}
+                  </span>
+                </span>
+                <ArrowUpRight className="me-1 size-5 shrink-0 text-[var(--muted)] transition group-hover:text-[var(--accent)] rtl:-scale-x-100" />
+              </Link>
             )}
-            subtitle="FLAGSHIP · UHF 403–470 MHz"
-            specBadge="DMR TIER II · IP54"
-            image="/images/products/handheld-dmr.png"
-            accent="amber"
-            effects="rf-waves"
-            autoRotate
-            floating
-            interactive
-            showControls
-            showTelemetry
-            href="/product/motorola-dp1400-dmr"
-            inspectLabel={pick("مشاهده محصول", "Inspect", "معاينة")}
-            heightClass="h-[320px]"
-          />
-        </motion.div>
+          </motion.div>
+        </div>
       </div>
 
-      {/* Scroll Hint */}
-      <motion.div
-        initial={{ opacity: 0 }}
-        animate={ready ? { opacity: 1 } : {}}
-        transition={{ delay: 1.5, duration: 0.9 }}
-        className="absolute inset-x-0 bottom-5 hidden justify-center md:flex"
-        aria-hidden
-      >
-        <div className="flex flex-col items-center gap-1.5 text-[11px] font-medium text-[var(--muted)]">
-          <span>{t.hero.scroll}</span>
-          <ChevronDown className="anim-float size-4 text-[var(--accent)]" />
+      {/* کنترل‌های اسلایدر */}
+      <div className="relative mx-auto w-full max-w-7xl px-5 pb-7 md:px-8">
+        <div className="flex items-end gap-4">
+          <div className="flex flex-1 gap-2 sm:gap-4">
+            {HERO_SLIDES.map((s, i) => {
+              const active = i === index;
+              return (
+                <button
+                  key={s.id}
+                  type="button"
+                  onClick={() => go(i)}
+                  aria-label={s.tab[lang]}
+                  aria-current={active}
+                  className="group flex-1 py-2 text-start"
+                >
+                  <span className="block h-1 overflow-hidden rounded-full bg-white/20">
+                    {active && (
+                      <span
+                        // انیمیشن نوار پیشرفت خودش اسلاید بعدی را صدا می‌زند
+                        key={`${index}-${autoplay}`}
+                        onAnimationEnd={autoplay ? next : undefined}
+                        className="block h-full bg-gradient-to-r from-[var(--accent)] to-[var(--accent-2)] ltr:origin-left rtl:origin-right"
+                        style={
+                          autoplay
+                            ? {
+                                animation: `slide-progress ${SLIDE_MS}ms linear forwards`,
+                                animationPlayState: running ? "running" : "paused",
+                              }
+                            : undefined
+                        }
+                      />
+                    )}
+                  </span>
+                  <span
+                    className={`mt-2 hidden text-xs font-bold transition sm:block ${
+                      active ? "text-[var(--fg)]" : "text-[var(--muted)] group-hover:text-[var(--fg)]"
+                    }`}
+                  >
+                    {s.tab[lang]}
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+
+          <div className="flex shrink-0 items-center gap-2" dir={dir}>
+            <button type="button" onClick={prev} aria-label="Previous slide" className={arrowCls}>
+              {rtl ? <ChevronRight className="size-5" /> : <ChevronLeft className="size-5" />}
+            </button>
+            {!reduced && (
+              <button
+                type="button"
+                onClick={() => setPaused((p) => !p)}
+                aria-label={paused ? "Play slideshow" : "Pause slideshow"}
+                className={`${arrowCls} max-sm:hidden`}
+              >
+                {paused ? <Play className="size-4" /> : <Pause className="size-4" />}
+              </button>
+            )}
+            <button type="button" onClick={next} aria-label="Next slide" className={arrowCls}>
+              {rtl ? <ChevronLeft className="size-5" /> : <ChevronRight className="size-5" />}
+            </button>
+          </div>
         </div>
-      </motion.div>
+      </div>
     </section>
   );
 }

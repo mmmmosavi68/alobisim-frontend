@@ -396,3 +396,22 @@ html.has-cursor [data-grab-stage="grabbing"] *,
 [data-grab-stage="grabbing"] * {
   cursor: grabbing !important;
 }
+/* Surfaces that sit on top of photography keep light text in both themes */
+html .on-media {
+  --fg: #f1f5f7;
+  --muted: #c2d0d9;
+  --border: rgba(203, 222, 235, 0.2);
+  --border-strong: rgba(203, 222, 235, 0.34);
+  --surface-2: rgba(255, 255, 255, 0.12);
+  --accent: #f59e0b;
+  --accent-hot: #fb923c;
+  --accent-2: #10b981;
+  --accent-fg: #070b0e;
+  --glass-bg: linear-gradient(145deg, rgba(10, 16, 21, 0.6), rgba(10, 16, 21, 0.38));
+  --glass-shadow: 0 22px 54px -20px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.07);
+}
+
+@keyframes slide-progress {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}

@@ -72,7 +72,7 @@ export const en: Dict = {
     featuredAll: "Open Full Catalog",
     newEyebrow: "Fresh Off The Spectrum",
     newTitle: "Latest *Arrivals* In Stock",
-    newSub: "Physics-smooth horizontal hardware rail — drag, swipe, or navigate with keys.",
+    newSub: "Auto-scrolling showcase — hover to pause, drag, swipe or use the arrows.",
     bestEyebrow: "Operational Leaderboard",
     bestTitle: "Top *4* Field-Proven Units",
     bestSub: "The most trusted transceivers across construction sites, security teams, and alpine expeditions.",
