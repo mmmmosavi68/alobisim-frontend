@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/router";
 import { Award } from "lucide-react";
 import type { ProductRow } from "@/types/store";
 import { BRANDS, type BrandMeta } from "@/data/catalog";

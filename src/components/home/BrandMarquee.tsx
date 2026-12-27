@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/router";
 import { BRANDS } from "@/data/catalog";
 import { useLang } from "@/i18n/LanguageContext";
 

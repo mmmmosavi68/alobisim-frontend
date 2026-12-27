@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/router";
 import { Mail, MapPin, Phone, Radio } from "lucide-react";
 import LogoMark from "@/components/ui/LogoMark";
 import { useLang } from "@/i18n/LanguageContext";

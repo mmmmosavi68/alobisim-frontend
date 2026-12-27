@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useInView } from "framer-motion";
-import { Flame } from "lucide-react";
+import { Flame, Waves } from "lucide-react";
 import type { ProductRow } from "@/types/store";
 import { useLang } from "@/i18n/LanguageContext";
 import { usePrefersReducedMotion } from "@/hooks/useMedia";
@@ -10,6 +10,8 @@ import SectionHeading from "@/components/ui/SectionHeading";
 import ProductCard from "@/components/ui/ProductCard";
 import Reveal from "@/components/ui/Reveal";
 import GlassCard from "@/components/ui/GlassCard";
+import MagneticButton from "@/components/ui/MagneticButton";
+import InteractiveProduct from "@/components/product-visualization/InteractiveProduct";
 
 type NodeKey =
   | "repeater"
@@ -159,7 +161,7 @@ export default function DealsAndTopology({
 }: {
   products: ProductRow[];
 }) {
-  const { t, fmt } = useLang();
+  const { t, pick, fmt, fmtPrice } = useLang();
   const [secondsLeft, setSecondsLeft] = useState(5 * 3600 + 18 * 60 + 42);
 
   useEffect(() => {
@@ -175,6 +177,10 @@ export default function DealsAndTopology({
   const pad = (v: number) => fmt(v).padStart(2, "0");
 
   const deals = products.filter((p) => (p.discountPercent || 0) >= 10).slice(0, 2);
+  const marineSpotlight =
+    products.find((p) => p.slug === "icom-ic-m37-marine") ||
+    products.find((p) => p.categorySlug === "marine") ||
+    products[0];
 
   return (
     <section className="relative px-6 py-20 md:py-28">
@@ -214,6 +220,95 @@ export default function DealsAndTopology({
             ))}
           </div>
         </div>
+
+        {/* Promotional 3D Marine & Waterproof Expedition Spotlight */}
+        {marineSpotlight && (
+          <Reveal delay={0.1}>
+            <div className="glass relative overflow-hidden rounded-[2.25rem] p-6 sm:p-8 lg:p-10">
+              <div className="grid items-center gap-8 lg:grid-cols-12">
+                <div className="lg:col-span-6">
+                  <span className="inline-flex items-center gap-2 rounded-full border border-sky-400/30 bg-sky-400/10 px-3.5 py-1.5 font-mono text-xs font-bold text-sky-400">
+                    <Waves className="size-3.5" />
+                    {pick(
+                      "سری دریایی و ضدآب · شناور IP57",
+                      "MARINE & WATERPROOF · FLOATING IP57",
+                      "السلسلة البحرية والمقاومة للماء · IP57"
+                    )}
+                  </span>
+
+                  <h3 className="display mt-4 text-2xl font-black text-[var(--fg)] sm:text-3xl">
+                    {pick(
+                      marineSpotlight.nameFa,
+                      marineSpotlight.nameEn,
+                      marineSpotlight.nameAr
+                    )}
+                  </h3>
+
+                  <p className="mt-3 text-sm leading-7 text-[var(--muted)]">
+                    {pick(
+                      marineSpotlight.shortFa,
+                      marineSpotlight.shortEn,
+                      marineSpotlight.shortAr
+                    )}
+                  </p>
+
+                  <div className="mt-5 flex flex-wrap gap-2 font-mono text-xs">
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-bold text-[var(--fg)]">
+                      {marineSpotlight.freqBand}
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-bold text-sky-400">
+                      {marineSpotlight.powerOutput} · {marineSpotlight.ipRating}
+                    </span>
+                    <span className="rounded-full border border-[var(--border)] bg-[var(--surface-2)] px-3 py-1 font-bold text-emerald-400">
+                      {fmtPrice(marineSpotlight.price)}
+                    </span>
+                  </div>
+
+                  <div className="mt-7 flex flex-wrap items-center gap-3">
+                    <MagneticButton href={`/product/${marineSpotlight.slug}`} size="md">
+                      {t.product.viewDetails}
+                    </MagneticButton>
+                    <MagneticButton
+                      href="/category/marine"
+                      size="md"
+                      variant="ghost"
+                      arrow={false}
+                    >
+                      {pick(
+                        "همه بی‌سیم‌های دریایی",
+                        "Explore Marine Lineup",
+                        "تصفح الأجهزة البحرية"
+                      )}
+                    </MagneticButton>
+                  </div>
+                </div>
+
+                <div className="lg:col-span-6">
+                  <InteractiveProduct
+                    productName={pick(
+                      marineSpotlight.nameFa,
+                      marineSpotlight.nameEn,
+                      marineSpotlight.nameAr
+                    )}
+                    subtitle={`${marineSpotlight.brandName} · ${marineSpotlight.freqBand}`}
+                    specBadge={`${marineSpotlight.ipRating} · AQUAQUAKE`}
+                    image={marineSpotlight.imagePrimary}
+                    accent="sky"
+                    effects="beacon-rings"
+                    autoRotate
+                    floating
+                    interactive
+                    showControls
+                    showTelemetry
+                    href={`/product/${marineSpotlight.slug}`}
+                    inspectLabel={t.product.viewDetails}
+                    heightClass="h-[340px] sm:h-[380px]"
+                  />
+                </div>
+              </div>
+            </div>
+          </Reveal>
+        )}
 
         {/* RF Coverage Network Topology */}
         <div className="grid items-center gap-10 lg:grid-cols-12">

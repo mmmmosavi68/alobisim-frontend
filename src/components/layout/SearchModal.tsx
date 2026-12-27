@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/router";
 import { AnimatePresence, motion } from "framer-motion";
 import { ArrowRight, Radio, Search, X } from "lucide-react";
 import type { ProductRow } from "@/types/store";

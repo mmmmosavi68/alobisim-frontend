@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname } from "@/lib/router";
 import { MotionConfig } from "framer-motion";
 import { useLang } from "@/i18n/LanguageContext";
 import { ReadyContext } from "@/context/ReadyContext";

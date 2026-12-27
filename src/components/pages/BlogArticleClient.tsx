@@ -1,6 +1,6 @@
 "use client";
 
-import Link from "next/link";
+import Link from "@/lib/router";
 import { ArrowLeft, Clock } from "lucide-react";
 import type { BlogPostRow } from "@/types/store";
 import { useLang } from "@/i18n/LanguageContext";

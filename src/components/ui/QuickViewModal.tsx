@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/router";
 import { AnimatePresence, motion } from "framer-motion";
 import { Check, Radio, ShieldCheck, ShoppingBag, X } from "lucide-react";
 import { useStore } from "@/context/StoreContext";

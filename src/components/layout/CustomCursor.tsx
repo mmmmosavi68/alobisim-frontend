@@ -11,6 +11,7 @@ export default function CustomCursor() {
   const touch = useIsTouch();
   const reduced = usePrefersReducedMotion();
   const [hover, setHover] = useState(false);
+  const [onGrabStage, setOnGrabStage] = useState(false);
   const [down, setDown] = useState(false);
   const [visible, setVisible] = useState(false);
 
@@ -32,6 +33,7 @@ export default function CustomCursor() {
     const onOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       setHover(Boolean(target?.closest(INTERACTIVE)));
+      setOnGrabStage(Boolean(target?.closest("[data-grab-stage]")));
     };
     const onDown = () => setDown(true);
     const onUp = () => setDown(false);
@@ -53,7 +55,7 @@ export default function CustomCursor() {
     };
   }, [touch, x, y]);
 
-  if (touch || !visible) return null;
+  if (touch || !visible || onGrabStage) return null;
 
   return (
     <div aria-hidden="true" className="pointer-events-none fixed inset-0 z-[140]">

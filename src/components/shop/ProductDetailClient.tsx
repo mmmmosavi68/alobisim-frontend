@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import Link from "next/link";
+import Link from "@/lib/router";
 import {
   BatteryCharging,
   Check,
@@ -23,6 +23,7 @@ import MagneticButton from "@/components/ui/MagneticButton";
 import ProductCard from "@/components/ui/ProductCard";
 import Reveal from "@/components/ui/Reveal";
 import GlassCard from "@/components/ui/GlassCard";
+import InteractiveProduct from "@/components/product-visualization/InteractiveProduct";
 
 export default function ProductDetailClient({
   product,
@@ -91,44 +92,35 @@ export default function ProductDetailClient({
 
         {/* HARDWARE INSPECTION STAGE */}
         <div className="grid items-start gap-10 lg:grid-cols-12 lg:gap-14">
-          {/* Studio Gallery (6 cols) */}
+          {/* Studio Interactive 3D Hardware Inspection Stage (6 cols) */}
           <div className="lg:col-span-6">
-            <div
-              className="group relative aspect-square overflow-hidden rounded-[2.25rem] border border-[var(--border-strong)] shadow-2xl"
-              style={{ background: "var(--card-img-bg)" }}
-            >
-              {/* Subtle orbital azimuth rings */}
-              <div
-                aria-hidden
-                className="anim-spin pointer-events-none absolute inset-10 rounded-full border border-dashed border-amber-400/20"
-              />
-              <div
-                aria-hidden
-                className="pointer-events-none absolute inset-0 opacity-20"
-                style={{
-                  backgroundImage:
-                    "radial-gradient(rgba(245,158,11,0.35) 1px, transparent 1px)",
-                  backgroundSize: "20px 20px",
-                }}
-              />
-
-              <img
-                src={images[activeImg]}
-                alt={name}
-                className="relative z-10 h-full w-full object-cover transition-transform duration-700 ease-[var(--ease-expo)] group-hover:scale-[1.06]"
-              />
-
-              {/* Live Hardware Telemetry Strip */}
-              <div className="absolute inset-x-5 bottom-5 z-20 flex flex-wrap items-center justify-between gap-2">
-                <span className="font-mono inline-flex items-center gap-1.5 rounded-full border border-white/15 bg-black/65 px-3.5 py-1.5 text-xs font-bold text-amber-300 backdrop-blur-md">
-                  <Radio className="size-3.5" />
-                  {product.freqBand}
-                </span>
-                <span className="font-mono rounded-full border border-white/15 bg-black/65 px-3.5 py-1.5 text-xs font-bold text-emerald-300 backdrop-blur-md">
-                  {product.modulation} · {product.ipRating}
-                </span>
-              </div>
-            </div>
+            <InteractiveProduct
+              productName={name}
+              subtitle={`${product.brandName} · ${product.sku}`}
+              specBadge={`${product.freqBand} · ${product.modulation} · ${product.ipRating}`}
+              image={images[activeImg]}
+              secondaryImage={images[1 - activeImg]}
+              accent={
+                product.categorySlug === "marine"
+                  ? "sky"
+                  : product.categorySlug === "dmr"
+                    ? "emerald"
+                    : "amber"
+              }
+              effects={
+                product.categorySlug === "marine"
+                  ? "beacon-rings"
+                  : product.categorySlug === "dmr"
+                    ? "spectrum-arc"
+                    : "rf-waves"
+              }
+              autoRotate
+              floating
+              interactive
+              showControls
+              showTelemetry
+              heightClass="aspect-square w-full min-h-[340px]"
+            />
 
             {/* Thumbnail Switcher */}
             <div className="mt-4 grid grid-cols-2 gap-4">

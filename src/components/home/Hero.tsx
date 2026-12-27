@@ -1,7 +1,6 @@
 "use client";
 
 import { lazy, Suspense, useRef, type ReactNode } from "react";
-import Link from "next/link";
 import {
   motion,
   useMotionValue,
@@ -14,7 +13,6 @@ import {
   BatteryCharging,
   ChevronDown,
   Lock,
-  Radio,
   ShieldCheck,
 } from "lucide-react";
 import { useLang } from "@/i18n/LanguageContext";
@@ -25,6 +23,7 @@ import SplitWords from "@/components/ui/SplitWords";
 import MagneticButton from "@/components/ui/MagneticButton";
 import GlassCard from "@/components/ui/GlassCard";
 import Blobs from "@/components/ui/Blobs";
+import InteractiveProduct from "@/components/product-visualization/InteractiveProduct";
 
 const HeroCanvas = lazy(() => import("./HeroCanvas"));
 
@@ -230,26 +229,32 @@ export default function Hero() {
                 className="anim-spin-rev absolute inset-7 rounded-full border border-[var(--accent-2)]/30"
               />
 
-              <Link
-                href="/product/motorola-dp1400-dmr"
-                data-cursor
-                className="group relative z-10 block size-64 overflow-hidden rounded-[2.5rem] border border-white/15 bg-[#0d141b] shadow-[0_32px_90px_-20px_rgba(0,0,0,0.85)] transition-transform duration-700 ease-[var(--ease-expo)] hover:scale-[1.04]"
-              >
-                <img
-                  src="/images/products/handheld-dmr.png"
-                  alt="Motorola DP1400 DMR Flagship"
-                  className="h-full w-full object-cover"
+              <div className="relative z-10 w-[330px]">
+                <InteractiveProduct
+                  productName={pick(
+                    "موتورولا DP1400 دیجیتال DMR",
+                    "Motorola DP1400 Digital DMR",
+                    "موتورولا DP1400 الرقمي DMR"
+                  )}
+                  subtitle="MOTOROLA · UHF 403–470 MHz"
+                  specBadge="DMR TIER II · IP54"
+                  image="/images/products/handheld-dmr.png"
+                  accent="amber"
+                  effects="rf-waves"
+                  autoRotate
+                  floating
+                  interactive
+                  showControls
+                  showTelemetry
+                  href="/product/motorola-dp1400-dmr"
+                  inspectLabel={pick(
+                    "مشاهده پرچمدار",
+                    "Inspect DMR",
+                    "معاينة الجهاز"
+                  )}
+                  heightClass="h-[360px]"
                 />
-                <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/90 via-black/45 to-transparent p-4 text-start">
-                  <div className="font-mono flex items-center gap-1.5 text-[10px] font-bold text-amber-400">
-                    <Radio className="size-3" />
-                    MOTOROLA DP1400 · DMR
-                  </div>
-                  <div className="mt-0.5 text-xs font-extrabold text-white">
-                    {pick("مشاهده پرچمدار دیجیتال", "Inspect Flagship DMR", "معاينة الجهاز الرائد")}
-                  </div>
-                </div>
-              </Link>
+              </div>
             </div>
           </FloatLayer>
 
@@ -307,29 +312,28 @@ export default function Hero() {
           })}
         </div>
 
-        {/* Deliberate Mobile Art Direction Card */}
+        {/* Interactive Mobile 3D Hero Stage */}
         <motion.div {...fadeUp(0.95)} className="lg:hidden">
-          <Link
+          <InteractiveProduct
+            productName={pick(
+              "موتورولا DP1400 دیجیتال DMR",
+              "Motorola DP1400 Digital DMR",
+              "موتورولا DP1400 الرقمي DMR"
+            )}
+            subtitle="FLAGSHIP · UHF 403–470 MHz"
+            specBadge="DMR TIER II · IP54"
+            image="/images/products/handheld-dmr.png"
+            accent="amber"
+            effects="rf-waves"
+            autoRotate
+            floating
+            interactive
+            showControls
+            showTelemetry
             href="/product/motorola-dp1400-dmr"
-            className="glass flex items-center gap-4 rounded-3xl p-3.5"
-          >
-            <img
-              src="/images/products/handheld-dmr.png"
-              alt="Motorola DP1400"
-              className="size-20 shrink-0 rounded-2xl bg-[#0d141b] object-cover"
-            />
-            <div className="flex-1 min-w-0">
-              <div className="font-mono text-[10px] font-bold text-[var(--accent)]">
-                FLAGSHIP · UHF 403–470 MHz
-              </div>
-              <div className="mt-1 truncate text-sm font-black text-[var(--fg)]">
-                Motorola DP1400 DMR
-              </div>
-              <div className="mt-1 text-xs text-[var(--muted)]">
-                {t.hero.cards[0].text}
-              </div>
-            </div>
-          </Link>
+            inspectLabel={pick("مشاهده محصول", "Inspect", "معاينة")}
+            heightClass="h-[320px]"
+          />
         </motion.div>
       </div>
 
